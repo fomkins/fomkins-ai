@@ -1,0 +1,6 @@
+# Public-preview compatibility set (direct dependencies; transitive packages are resolved by pip).
+# Python 3.12 arm64 recommended; actual Metal inference must be smoke-tested on macOS.
+mlx==0.29.0
+mlx-lm==0.27.0
+transformers==4.55.4
+huggingface-hub==0.34.4

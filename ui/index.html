@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' file:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Fomkins AI · GPT-OSS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell" id="shell">
+  <aside class="sidebar">
+    <div class="brand"><img class="mark" src="Fomkins.png" alt="Логотип Fomkins"><div><strong>Fomkins AI</strong><small>GPT-OSS · Public 17.3</small></div></div>
+    <button class="new primary" id="newChat"><span>＋</span> Новый диалог</button>
+    <div class="sidebarTools"><button class="quiet" id="chatSearch" title="Поиск по истории">⌕ Поиск</button><button class="quiet" id="memoryButton" title="Управление локальной памятью">Память</button></div>
+    <div class="sidebarHead"><span>Диалоги</span><button class="iconBtn" id="chatMenu" title="Управление диалогом" aria-label="Управление диалогом">•••</button></div>
+    <div id="chatList" class="chatList"></div>
+    <div class="local"><span class="dot"></span><div>Локальная модель<small>История хранится на Mac</small></div></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div class="topTitle"><span class="eyebrow">Рабочий диалог</span><h1 id="currentTitle">Загрузка…</h1></div><div class="topControls"><button id="recordMode" class="quiet recordMode" title="Скрывает историю сбоку, но не сообщения текущего чата" aria-pressed="false">Скрыть историю</button><div class="model"><span class="dot"></span> GPT-OSS 20B</div></div></header>
+    <div id="scroll" class="scroll"><div class="content">
+      <div class="historyNav"><button id="older" class="quiet older" hidden>Загрузить предыдущие сообщения</button><button id="latest" class="quiet older" hidden>К последним сообщениям</button></div>
+      <div id="turns" aria-live="polite"></div>
+      <div id="transient" class="transient"></div>
+      <div id="results" class="results" hidden></div>
+    </div></div>
+    <footer class="footer">
+      <div id="notice" class="notice" role="status"></div>
+      <div id="attachment" class="attachment" hidden><span id="filename"></span><label>Стр./часть <input type="number" id="part" min="1" max="100000" value="1"></label><button id="detach" class="quiet">Убрать</button></div>
+      <div class="composer">
+        <textarea id="input" placeholder="Напиши сообщение…" rows="2" maxlength="4000" aria-label="Сообщение"></textarea>
+        <div class="composerBar"><div class="tools"><button id="attach" class="quiet">＋ Файл</button><button id="safari" class="quiet">Страница Safari</button><button id="agentButton" class="quiet" title="Создать проверяемый план задачи">Агент</button></div><button id="send" class="send" aria-label="Отправить" title="Отправить">↑</button></div>
+      </div>
+      <div class="footline"><span id="status">Загрузка истории…</span><span>Enter — отправить · Shift+Enter — новая строка</span></div>
+    </footer>
+  </main>
+</div>
+<div id="dialogOverlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><h2 id="dialogTitle"></h2><div id="dialogBody"></div><div id="dialogActions" class="dialogActions"></div></div></div>
+<script src="app.js"></script>
+</body>
+</html>

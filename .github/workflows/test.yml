@@ -1,0 +1,27 @@
+name: Offline tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 scripts/check_release.py
+      - run: bash -n install.sh
+      - run: python3 scripts/test.py
+      - run: node tests/ui-dom-test.js
+  macos-typecheck:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcrun swiftc -typecheck macos/GPTDesktop16.swift
+      - run: xcrun swiftc -typecheck macos/GPTAgentMac.swift
