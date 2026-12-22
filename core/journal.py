@@ -13,7 +13,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-import custom_v8 as v8
+import compatibility as v8
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / 'memory' / 'history.sqlite3'

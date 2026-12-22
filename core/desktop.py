@@ -10,9 +10,9 @@ import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-import v16_core as core
-import v16_memory as memory
-import v16_agent as agent
+import router as core
+import memory as memory
+import agent as agent
 
 v82=core.v82
 base=core.base
@@ -32,7 +32,7 @@ def diagnostic_ask(db,session,question):
         if used:payload['fallback_question']=question
         req.write_text(json.dumps(payload,ensure_ascii=False),encoding='utf-8')
         # A context fallback happens inside this same worker, never reloading MLX.
-        p=subprocess.run([sys.executable,str(Path(__file__).with_name('v17_worker.py')),str(req),str(out)],
+        p=subprocess.run([sys.executable,str(Path(__file__).with_name('inference.py')),str(req),str(out)],
                          cwd=v82.ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=600)
         if p.returncode:
             raw=(p.stderr or b'').decode('utf-8','replace')
@@ -173,6 +173,7 @@ FINDER_REFERENCE=re.compile(r'^покажи\s+(?:его|е[её]|найденн�
 
 def classify_step(part,context,home,previous=None,service=None):
     v11=core.safari.v11
+    part=agent.normalize_command(part)
     folder=base.folder_request(part)
     if folder and folder.get('kind')=='mkdir':
         safe=v11.validate_plan(folder)
@@ -180,6 +181,8 @@ def classify_step(part,context,home,previous=None,service=None):
         return safe
     if FINDER_REFERENCE.fullmatch(part):
         return {'kind':'reveal_found'} if previous in ('find','origin') else None
+    folder=re.fullmatch(r'(?:открой|покажи) (?:папку )?(загрузки|документы|рабочий стол)[.!?]*',part,re.I)
+    if folder:return dict(kind='folder_open',area={'загрузки':'downloads','документы':'documents','рабочий стол':'desktop'}[folder[1].casefold()])
     local=base.route(part)
     if local.get('kind')=='find':
         p=v11.validate_plan(local)
@@ -188,6 +191,9 @@ def classify_step(part,context,home,previous=None,service=None):
     direct=core.contextual_browser_request(part,context,service) or core.browser_request(part,context)
     if direct and direct[0]:
         return {'kind':'browser','url':direct[0],'message':direct[1]}
+    if re.fullmatch(r'(?:открой|запусти) .+',part,re.I):
+        alias=part.split(' ',1)[1].rstrip('.!?').casefold()
+        if alias in agent.APP_ALIASES:return dict(kind='open_app',name=agent.normalize_app(alias))
     matched=v11.fast_route(part)
     if matched and matched.get('kind') in ('origin','open_app'):
         p=v11.validate_plan(matched)
@@ -261,6 +267,17 @@ def run_queued(db,session,req,home):
         # Ordinary chat and the previous action system still use the same local worker.
         # <| markers, folder validation and prior confirmation rules are unchanged.
         result=memory.command(db,session,q)
+        if q.strip().casefold().rstrip('?! .') in ('что ты умеешь','какие у тебя команды','покажи команды','помощь','/help'):
+            result=dict(answer="""**Что могу сделать на этом Mac**
+
+- «Открой загрузки и покажи документы»
+- «Открой GitHub в Safari», затем «Найди там проекты на Python»
+- «Разработай приложение на Python для списка задач на рабочем столе и открой его в VS Code»
+- «Создай менеджер задач на Python по шаблону на рабочем столе»
+- «Проверь синтаксис проекта», затем «Покажи его в Finder»
+- «Запомни, что я изучаю Python»
+
+В режиме «Агент» можно предложить план для сложного запроса. Для чтения документа выбери «Файл». Код новых проектов автоматически не запускается.""")
         if result is None: result=agent.propose(db,session,r,q,home)
         if result is None:
             action_text=agent.normalize_command(q)
@@ -931,7 +948,7 @@ class Tests(unittest.TestCase):
         self.assertTrue(any('desktop_v172_chat_recent' in str(row) for row in plan))
 
     def test_v172_one_model_load_on_context_fallback(self):
-        import v17_worker as worker
+        import inference as worker
         from types import SimpleNamespace
         from unittest.mock import Mock
         class Tok:

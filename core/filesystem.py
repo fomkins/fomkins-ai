@@ -14,7 +14,7 @@ import unittest
 from unittest.mock import patch
 from urllib.parse import urlencode
 
-import custom_v9 as v9
+import wikipedia as v9
 v82 = v9.v82
 AREAS = {'desktop':'Desktop', 'documents':'Documents', 'downloads':'Downloads'}
 MAX_RESULTS = 40

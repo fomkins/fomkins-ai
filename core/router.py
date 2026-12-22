@@ -6,8 +6,8 @@ import sys
 import unittest
 from unittest.mock import patch
 from urllib.parse import urlencode, urlsplit
-import v16_v142 as old
-import v17_search as search
+import documents as old
+import search_tools as search
 v82 = old.v82
 base = old.base
 safari = old.v13

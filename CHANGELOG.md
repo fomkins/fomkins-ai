@@ -1,5 +1,14 @@
 # Changelog
 
+## 18.0.0-beta.1 — local test candidate
+
+- Reorganized core and native sources around responsibilities. Existing SQLite names remain compatible.
+- Added deterministic Finder shortcuts, common Russian aliases, targeted keyboard-layout recovery and reviewed fallback plans.
+- Added bounded multi-file Python generation, explicit task-manager template, syntax checks and VS Code handoff.
+- Reduced repeat prompt tokenization on overflow. Same output budget, sampler and model. Actual speed needs a Mac benchmark.
+- Added upgrade from 17.2 or 17.3, history snapshot and desktop link switching. No automatic publication.
+
+
 ## 17.3.0-beta.1 — Public Preview
 
 - Separate, non-overwriting source installer and isolated app runtime.

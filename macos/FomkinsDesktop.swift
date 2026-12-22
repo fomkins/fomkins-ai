@@ -11,7 +11,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WK
     private let workQueue = DispatchQueue(label: "local.gptoss.v16.work")
     private var outstanding = 0
     private var resourceRoot: URL!
-    private let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("FomkinsAI", isDirectory: true)
+    private let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/FomkinsAI", isDirectory: true)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let app = NSApplication.shared
@@ -21,7 +21,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WK
         window = NSWindow(contentRect: NSRect(x:0,y:0,width:1180,height:790),
                           styleMask:[.titled,.closable,.miniaturizable,.resizable],
                           backing:.buffered,defer:false)
-        window.title = "Fomkins AI · Public Preview 17.3"
+        window.title = "Fomkins AI · 18 Beta"
         window.minSize = NSSize(width:730,height:530)
         window.backgroundColor = NSColor(white:0.07,alpha:1)
         window.isReleasedWhenClosed=false
@@ -36,7 +36,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WK
         guard let source=Bundle.main.resourceURL,
               FileManager.default.fileExists(atPath:source.appendingPathComponent("index.html").path) else {
             let alert=NSAlert(); alert.messageText="Не найдены ресурсы интерфейса"
-            alert.informativeText="Повтори установку Fomkins AI / Public Preview 17.3."
+            alert.informativeText="Повтори установку Fomkins AI / 18 Beta."
             alert.runModal(); app.terminate(nil); return
         }
         resourceRoot=source.standardizedFileURL
@@ -128,7 +128,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WK
     static func invoke(base:URL,request:[String:Any]) throws -> [String:Any] {
         let process=Process(), stdout=Pipe(), stdin=Pipe()
         process.executableURL=base.appendingPathComponent(".venv/bin/python")
-        process.arguments=[base.appendingPathComponent("core/custom_v16.py").path]
+        process.arguments=[base.appendingPathComponent("core/desktop.py").path]
         process.currentDirectoryURL=base
         var env=ProcessInfo.processInfo.environment
         env["PATH"]=base.appendingPathComponent(".venv/bin").path+":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"

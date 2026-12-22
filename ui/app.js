@@ -95,9 +95,9 @@ function renderTurns(){
   if(!turns.length&&!transientEntries.length){const e=el('div','empty');e.append(logo('welcomeMark'),el('strong','','Чем помочь?'),el('p','','Локальный ИИ для работы, файлов и программирования.'));
     const prompts=el('div','starterGrid');
     for(const [title,desc,question] of [
-      ['Python-проект','Создать, открыть и проверить','Создай Python проект «Fomkins Demo» на рабочем столе, открой его в VS Code и проверь синтаксис'],
+      ['Менеджер задач','Шаблон Python · открыть в VS Code','Создай приложение «Fomkins Demo» на Python для списка задач по шаблону на рабочем столе и открой его в VS Code'],
       ['Поиск видео','Открыть YouTube и поиск','Открой YouTube и найди там ролик про Python'],
-      ['Состояние Mac','Характеристики и свободное место','Покажи характеристики Mac'],
+      ['Сгенерировать код','Новый проект из нескольких файлов','Разработай на Python приложение для управления списком задач. Раздели код на несколько файлов: интерфейс, логика приложения и хранение данных. Создай проект на рабочем столе, размести все файлы по соответствующим папкам и открой готовый проект в VS Code.'],
       ['Локальная память','Сохранить полезный факт','Запомни, что я изучаю Python']
     ]){const b=button('','starter',()=>{$('input').value=question;resizeInput();$('input').focus();});b.disabled=initializing||!session;const descEl=el('small','',desc);b.append(el('strong','',title),descEl);prompts.append(b);}
     e.append(prompts);n.append(e);}
@@ -154,7 +154,7 @@ async function pump(){
   if(active||initializing||submitting||hasConfirm()||!queue.length)return;
   const id=queue.shift(),t=turns.find(x=>x.request_id===id);
   if(!t||t.status!=='queued'){pump();return;}
-  active=true;t.status='running';render();bottom();if(t.agent||/^\s*(?:агент|выполни задачу|выполни по шагам|составь план и выполни)\s*[:—-]|(?:найди|проверь|открой|покажи|создай).*проект|(?:теперь|дальше) (?:открой|проверь|покажи) его|(?: и | затем | потом |, )\s*(?:найди|покажи|создай|открой|запусти|проверь)/i.test(t.question))watchAgent(id);
+  active=true;t.status='running';render();bottom();if(t.agent||/^\s*(?:агент|выполни задачу|выполни по шагам|составь план и выполни)\s*[:—-]|(?:разработай|сгенерируй|напиши|собери|найди|проверь|открой|покажи|создай).*(?:проект|приложение|скрипт|python)|(?:теперь|дальше) (?:открой|проверь|покажи) его|(?: и | затем | потом |, )\s*(?:найди|покажи|создай|открой|запусти|проверь)/i.test(t.question))watchAgent(id);
   try{apply(await host({action:'run',session,request_id:id}));}
   catch(e){msg(e.message);try{const r=await host({action:'load',session});apply(r,true);}catch(_){}}
   finally{stopAgentWatch();active=false;render();pump();}

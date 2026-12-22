@@ -11,24 +11,24 @@
 
 ## Измерьте оба компьютера
 
-Распакуйте исходники на обоих. Если устанавливаете новый вариант, используйте одинаковые веса и зависимости. Если на Pro остаётся старая установка, версия библиотек может отличаться. Для максимально честного сравнения копируйте только папку модели (не историю и не ключи) и используйте её через --reuse-model. Перед тестированием завершите генерацию и закройте другие тяжёлые приложения. Подключите питание.
+Распакуйте исходники на обоих. Если устанавливаете новый вариант, используйте одинаковые веса и зависимости. Если на Pro остаётся старая установка, версия библиотек может отличаться. Для максимально честного сравнения копируйте только папку модели (не историю и не ключи) и используйте её через существующую установку. Перед тестированием завершите генерацию и закройте другие тяжёлые приложения. Подключите питание.
 
 На Pro (со старой установкой):
 
 ```bash
-"$HOME/GPT-OSS/.venv/bin/python" "$HOME/Downloads/fomkins-ai/scripts/benchmark.py" run --model "$HOME/GPT-OSS/model" --out "$HOME/Desktop/m1pro-benchmark.json"
+"$HOME/GPT-OSS/.venv/bin/python" "$HOME/Downloads/Fomkins-AI-18/scripts/benchmark.py" run --model "$HOME/GPT-OSS/model" --out "$HOME/Desktop/m1pro-benchmark.json"
 ```
 
-На Air (после установки Public Preview):
+На Air (после установки 18 Beta):
 
 ```bash
-"$HOME/FomkinsAI/.venv/bin/python" "$HOME/Downloads/fomkins-ai/scripts/benchmark.py" run --model "$HOME/FomkinsAI/model" --out "$HOME/Desktop/m3air-benchmark.json"
+"$HOME/Library/Application Support/FomkinsAI/.venv/bin/python" "$HOME/Downloads/Fomkins-AI-18/scripts/benchmark.py" run --model "$HOME/Library/Application Support/FomkinsAI/model" --out "$HOME/Desktop/m3air-benchmark.json"
 ```
 
 Перенесите два JSON-отчёта на рабочий стол одного Mac, например AirDrop:
 
 ```bash
-python3 "$HOME/Downloads/fomkins-ai/scripts/benchmark.py" compare "$HOME/Desktop/m1pro-benchmark.json" "$HOME/Desktop/m3air-benchmark.json"
+python3 "$HOME/Downloads/Fomkins-AI-18/scripts/benchmark.py" compare "$HOME/Desktop/m1pro-benchmark.json" "$HOME/Desktop/m3air-benchmark.json"
 ```
 
 Три фиксированных синтетических задания; общий потолок на запрос 512 токенов только в бенчмарке. Отчёт включает время загрузки, задержку первого шага генерации, скорость генерации (сообщаемую MLX либо измеренную по шагам), доступный пик памяти MLX, параметры и версии ПО. Не включает текст ответа, имя пользователя, имя хоста, путь к модели или личную историю. Отпечаток сравнивает конфигурацию/токенизатор и размеры файлов, не все байты весов. Для повторного запуска используйте новое имя отчёта.

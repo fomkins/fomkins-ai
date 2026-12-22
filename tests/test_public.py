@@ -12,9 +12,9 @@ sys.path.insert(0,str(ROOT/'core'))
 import model_setup
 import benchmark
 import quality
-import custom_v82
-import custom_v8
-import v16_core as core
+import chat
+import compatibility
+import router as core
 
 class PublicTests(unittest.TestCase):
     def make_model(self,root):
@@ -65,9 +65,9 @@ class PublicTests(unittest.TestCase):
         self.assertFalse(quality.loop_detected('\n'.join('Different line '+str(x)*80 for x in range(10))))
 
     def test_no_legacy_execution(self):
-        self.assertEqual(custom_v82.classify('Создай приложение на Python'),'chat')
-        with self.assertRaises(ValueError):custom_v8.dispatch('/python program')
-        with self.assertRaises(ValueError):custom_v8.dispatch('/repair ../model')
+        self.assertEqual(chat.classify('Создай приложение на Python'),'chat')
+        with self.assertRaises(ValueError):compatibility.dispatch('/python program')
+        with self.assertRaises(ValueError):compatibility.dispatch('/repair ../model')
 
     def test_model_inferred_plan_review(self):
         plan={'kind':'mkdir','area':'desktop','name':'Фото'}
