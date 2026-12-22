@@ -23,5 +23,5 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - run: xcrun swiftc -typecheck macos/GPTDesktop16.swift
+      - run: xcrun swiftc -typecheck macos/FomkinsDesktop.swift
       - run: xcrun swiftc -typecheck macos/GPTAgentMac.swift

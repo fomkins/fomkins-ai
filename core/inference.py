@@ -4,7 +4,7 @@ import math
 import sys
 import time
 from pathlib import Path
-import custom_v82 as v82
+import chat as v82
 
 def select_context(tokenizer,req):
     """If memory overflowed, re-use the already loaded tokenizer/model for the original question."""

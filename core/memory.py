@@ -2,7 +2,7 @@
 import json
 import re
 import unicodedata
-from v17_search import equivalent, name_key
+from search_tools import equivalent, name_key
 
 NOTE_LIMIT=500
 MAX_NOTES=500
@@ -150,7 +150,7 @@ def relevant_notes(db,session,question):
 def relevant_history(db,session,question):
     key=words(question)
     if not key:return []
-    data=db.execute('SELECT id,question,answer FROM chat_turns WHERE session_id=? ORDER BY id DESC LIMIT 1000 OFFSET 8',(session,)).fetchall()
+    data=db.execute('SELECT id,substr(question,1,1500),substr(answer,1,2500) FROM chat_turns WHERE session_id=? ORDER BY id DESC LIMIT 1000 OFFSET 8',(session,)).fetchall()
     matches=[]
     for i,q,a in data:
         qw=words(q[:1500]);aw=words(a[:2500])

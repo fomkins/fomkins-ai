@@ -1,30 +1,12 @@
-# Publication checklist
+# 18 Beta — проверка перед выпуском
 
-Before creating a public GitHub repository:
+Публичная ветка 17.3 остаётся без изменений. Не выкладывайте папку установленного приложения или домашний каталог. Изменения переносите в отдельную ветку исходного репозитория после проверки на Mac.
 
-- [ ] Check the archive: `python3 scripts/check_release.py`. Automated checks are not a guarantee: review all files and their ownership.
-- [ ] Run `python3 scripts/test.py` and `node tests/ui-dom-test.js`.
-- [ ] On Apple silicon: run the installer in a clean environment, generate a real answer, verify Safari search, file search in a user-selected folder, project scaffolding, queue behavior, cancellation, memory, and Markdown.
-- [ ] Verify native window resizing and capture a clean screenshot from a demo chat without names, personal files or history.
-- [ ] Verify third-party notices and rights to the app logo; MIT applies to the project's own code.
-- [ ] Confirm that the repository contains no weights, local SQLite history, private API keys, personal paths or machine-specific files.
-- [ ] Start with a private GitHub repository, preferably without auto-generated README or license; review GitHub Actions results and all staged files before changing visibility.
+- [ ] В каталоге исходников выполните `python3 scripts/check_release.py`, `bash -n install.sh`, `python3 scripts/test.py`, `node tests/ui-dom-test.js`.
+- [ ] Соберите на Mac, проверьте историю, память, версию окна и повторное открытие через ярлык. Сделайте резервную копию перед обновлением.
+- [ ] Проверьте два разных варианта создания проекта из инструкции и обработку отмены. Протестируйте реальный запуск VS Code, Finder, Safari и разрешения macOS.
+- [ ] Сравните время на одинаковых запросах до и после обновления. Подготовка контекста и скорость токенов измеряются отдельно. Ограничения на Mac с 16 ГБ зависят от других программ.
+- [ ] Проверьте чистую установку на втором Mac и прохождение CI на macOS. До этого сохраняйте пометку Beta.
+- [ ] Проверьте diff и отсутствие личных данных в исходниках, логах и скриншотах. Не включайте историю, веса, ключи, настройки и отчёты реальных пользователей.
 
-Run from the extracted source folder, after creating your own **private** GitHub repository:
-
-```bash
-git init -b main
-git add .
-git diff --cached --stat
-git diff --cached
-git commit -m "Initial Fomkins AI public preview"
-```
-
-Copy your actual repository URL from GitHub and use it in place of REPOSITORY_URL:
-
-```bash
-git remote add origin REPOSITORY_URL
-git push -u origin main
-```
-
-Commands do not change visibility. Change visibility in GitHub settings only after checking the uploaded files and passing tests. Never embed credentials in the remote URL. The source archive is not a repository already published on GitHub.
+Этот пакет не включает функции распределённой генерации. Старые названия таблиц SQLite сохранены для чтения предыдущей истории.

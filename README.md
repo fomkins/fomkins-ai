@@ -1,60 +1,42 @@
-# Fomkins AI
+# Fomkins AI · 18 Beta
 
-<img src="ui/Fomkins.png" width="72" alt="Fomkins AI logo">
+<img src="ui/Fomkins.png" width="72" alt="Fomkins AI">
 
-A local-first desktop assistant for Apple silicon, powered by GPT-OSS 20B through MLX. **17.3 Public Preview**.
+Local GPT-OSS 20B chat and bounded Mac actions, with a Swift/WebKit shell and an MLX backend.
+[Инструкция на русском](docs/README.ru.md) · [Verification before release](docs/RELEASE.md) · [Benchmarks](docs/CLUSTER.md)
 
-[Русская документация](docs/README.ru.md) · [Two-Mac benchmarking](docs/CLUSTER.md) · [Release checklist](docs/RELEASE.md)
+## Update a working 17.2 or 17.3 install
 
-## Features
-
-- Native macOS window with dark chat interface, Markdown, code and tables, separate messages, history search and local user-managed memory.
-- Russian and English commands for supported tasks: open public websites or apps, search the web and YouTube, find local files, create folders and template projects, check Python syntax.
-- Multi-step agent with visible plans, cancellation between steps and confirmation for model-inferred or sensitive actions.
-- Local model generation metrics, plus a separate fixed-workload benchmark.
-- Local SQLite history; no model weights, user history or credentials in the repository.
-
-Local inference does not require an online AI API. Explicit web navigation and search require internet; macOS permission prompts still apply.
-
-## Install
-
-Requirements: Apple silicon Mac, macOS 15+, native Python 3.11–3.13 (3.12 recommended), Xcode Command Line Tools, enough free disk for the ~11.2 GB model and dependencies (keep at least 20 GB free). 16 GB unified memory is a tight configuration; close other heavy applications.
-
-Install from the extracted source directory:
+Quit Fomkins AI and GPT-OSS with Command-Q. From this source directory on macOS 15+ (Apple silicon, Xcode Command Line Tools):
 
 ```bash
-bash install.sh --check-only
-bash install.sh --download-model
+bash install.sh
 ```
 
-Already have compatible MLX GPT-OSS 20B weights in the old installation?
+This first upgrade to v18 reuses the existing MLX environment and model. Keep the original installation on disk. A copy of one local history database is migrated. The previous 17.3 app bundle, if present, moves to the runtime backup. Only the known Fomkins desktop link is switched. The old 17.2 app remains available. For a separate new Mac without an existing installation, use native Python 3.12 and `bash install.sh --fresh` to install dependencies and download the pinned model (~11.2 GB). This is an unsigned distribution of source code, compiled and ad-hoc signed locally. Native startup, dependency compatibility, Metal speed and OS permissions require real Mac testing.
 
-```bash
-bash install.sh --reuse-model "$HOME/GPT-OSS/model"
-```
+## Assistant
 
-This creates a separate app under `~/Applications/Fomkins AI.app`, with runtime and fresh local history under `~/FomkinsAI`. Reuse makes a model symlink; it does not duplicate or delete the original weights. Do not remove the original model while it is linked. The installer never upgrades/overwrites the existing GPT-OSS installation. The app is compiled and ad-hoc signed locally, not notarized. No administrator access is required by this installer.
+- On-device chat, explicit memory, history search, queued messages and Markdown.
+- Supported Mac app launches, switching, standard Finder locations, local file search, limited cleanup with review, Safari navigation and selected document analysis.
+- Explicit Python application requests with a destination can generate a new multi-file project from the local model. Files are checked for allowed names and Python syntax, written to a new folder, then optionally sent to VS Code. There is also a separate ready-made task manager recipe. No Docker or automatic project execution.
+- A supported tool plan can be inferred for some indirect requests. The user reviews model-inferred plans. Direct actions use narrow rules. There is no unrestricted GUI control or background screen monitoring.
 
-## Try
+Start with “Что ты умеешь?” in the desktop app. Local history is unencrypted. Websites and searches use the network. Model output may be incorrect. Review generated code before trusting or running any project.
 
-- «Открой гет хаб в сафари»
-- «Открой YouTube», then «найди в нём ролик про гонки»
-- «Покажи характеристики Mac»
-- «Создай Python проект «Fomkins Demo» на рабочем столе, открой его в VS Code и проверь синтаксис»
-- «Запомни, что я изучаю Python»
+## Code map
 
-Navigation reports the request sent to the browser. Opening a search-results page is not the same as selecting or watching a specific result. File and project tools operate within their supported scope.
+| Path | Role |
+|---|---|
+| macos/ | Native window, file chooser, PDF extraction and app-state helper |
+| ui/ | Local chat view, task queue and agent step progress |
+| core/desktop.py | Request handler, SQLite journal and serial queue |
+| core/agent.py, builder.py, recipes.py | Action plans, project validation, generation and built-in recipe |
+| core/router.py, search_tools.py, safari.py | Navigation, service context and file-name search |
+| core/chat.py, inference.py, quality.py, memory.py | Prompt budget, MLX, loop detection, retrieval |
+| core/filesystem.py, mac_tools.py, actions.py, documents.py | File operations, app discovery, document processing, cleanup review |
+| core/journal.py, compatibility.py, wikipedia.py | Earlier data formats and command compatibility |
+| scripts/ | Upgrade, model setup, offline checks and benchmark |
+| tests/ | Cross-module and UI tests, alongside module self-tests |
 
-## Development
-
-```bash
-python3 scripts/test.py
-node tests/ui-dom-test.js
-python3 scripts/check_release.py
-```
-
-The Python and DOM tests are offline with mocked external actions. The native app, Metal generation and macOS permissions need real-Mac smoke tests. CI configuration is included but has not been run on GitHub yet. See the [release checklist](docs/RELEASE.md).
-
-## License
-
-MIT for Fomkins AI source. Model weights and third-party packages are separate; see [THIRD_PARTY.md](THIRD_PARTY.md). This is an independent project, not an official OpenAI application.
+MIT for project source. Model and package licenses are separate. See [Third-party notices](THIRD_PARTY.md) and [Security](SECURITY.md). No affiliation with OpenAI or Apple.

@@ -10,8 +10,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import custom_v81 as v81
-import custom_v8 as v8
+import journal as v81
+import compatibility as v8
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / 'memory' / 'history.sqlite3'
@@ -87,12 +87,21 @@ def make_context(tokenizer, pairs, question, budget=TOKEN_BUDGET):
         return tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True)
     kept = list(pairs)
     tokens = build(kept)
-    while len(tokens) > budget and kept:
-        kept.pop(0)
-        tokens = build(kept)
-    if len(tokens) > budget:
+    if len(tokens) <= budget:
+        return tokens, len(kept)
+    # Find the longest recent suffix fitting the same budget with fewer re-tokenizations.
+    low, high, best = 0, len(kept)-1, None
+    while low <= high:
+        n = (low+high)//2
+        prompt = build(kept[-n:] if n else [])
+        if len(prompt) <= budget:
+            best = (prompt, n)
+            low = n+1
+        else:
+            high = n-1
+    if best is None:
         raise ValueError(f'Запрос длиннее бюджета контекста ({budget} токенов). Раздели его на части.')
-    return tokens, len(kept)
+    return best
 
 
 def final_answer(raw):

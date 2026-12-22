@@ -9,7 +9,7 @@ import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-import v16_v142_safari as v13
+import safari as v13
 v82 = v13.v82
 base = v13.v11.base
 

@@ -14,7 +14,8 @@ import tempfile
 import time
 import tokenize
 from urllib.parse import urlencode, urlsplit
-import v16_core as core
+import router as core
+import builder
 
 base=core.base
 v11=core.safari.v11
@@ -57,6 +58,8 @@ def status(db,session,rid):
 
 def public_step(step):
     kind=step['kind']
+    if kind=='build':return ('Собрать из готового шаблона' if step['mode']=='tasks' else 'Написать код локальной моделью')+' · '+step['name']
+    if kind=='folder_open':return 'Открыть в Finder: '+base.AREAS[step['area']]
     if kind=='mkdir':return 'Создать папку «'+step['name']+'» ('+{'desktop':'Рабочий стол','documents':'Документы','downloads':'Загрузки'}[step['area']]+')'
     if kind=='find':return 'Найти файл или папку «'+step['name']+'»'
     if kind=='origin':return 'Найти загрузки с сайта '+step['domain']
@@ -143,11 +146,21 @@ def validate_steps(raw,home=None,allow_direct=False):
       'system_report':{'kind'},'switch_app':{'kind','name'},
     }
     if allow_direct:schemas['browser']={'kind','url','message'}
+    if allow_direct:
+        schemas['build']={'kind','mode','name','request','area','tasks','editor'}
+        schemas['folder_open']={'kind','area'}
     for item in raw:
         if not isinstance(item,dict) or not isinstance(item.get('kind'),str) or item['kind'] not in schemas or set(item)!=schemas[item['kind']]:
             raise ValueError('План содержит неизвестный инструмент или параметр.')
         step=dict(item);k=step['kind']
-        if k in ('mkdir','find','origin','open_app'):
+        if k=='build':
+            if builder.parse(clean(step['request'],1600))!=step or prior is not None:
+                raise ValueError('Несогласованный запрос проекта.')
+            base.root_for(step['area'],home)
+            project=True
+        elif k=='folder_open':
+            base.root_for(step['area'],home)
+        elif k in ('mkdir','find','origin','open_app'):
             step=v11.validate_plan(step)
             if k=='mkdir':
                 base.root_for(step['area'],home)
@@ -179,7 +192,7 @@ def validate_steps(raw,home=None,allow_direct=False):
             project=True
         elif k in ('project_open','project_check','project_reveal'):
             if not project:raise ValueError('Сначала необходимо найти проект.')
-            if k=='project_open':v11.app_path('Visual Studio Code')
+            if k=='project_open' and raw[0]['kind']!='build':v11.app_path('Visual Studio Code')
         elif k=='reveal_found':
             if prior not in ('find','origin'):raise ValueError('Сначала необходимо найти файл.')
         elif k=='browser':
@@ -195,9 +208,9 @@ def validate_steps(raw,home=None,allow_direct=False):
 def allowed_project_roots(home=None):
     home=Path.home() if home is None else Path(home)
     roots=[]
-    for p in (home/'Desktop',home/'Documents',home/'Downloads',home/'FomkinsAI'/'projects'):
+    for p in (home/'Desktop',home/'Documents',home/'Downloads',home/'FomkinsAI'/'projects',home/'GPT-OSS'/'projects',home/'Library'/'Application Support'/'FomkinsAI'/'projects'):
         try:
-            if not p.is_symlink() and p.is_dir():
+            if not p.is_symlink() and p.is_dir() and p.resolve()==home.resolve()/p.relative_to(home):
                 # Do not follow a symlinked FomkinsAI parent or other directory escape.
                 if p.parent.is_symlink():continue
                 roots.append(p.resolve())
@@ -463,7 +476,21 @@ def execute(db,session,rid,steps,home=None,allow_direct=False,existing=False):
         event=events[i];event['state']='running';update(db,rid,events,'running')
         kind=step['kind'];state='verified';detail=''
         try:
-            if kind=='mkdir':
+            if kind=='build':
+                files=builder.generate(step)
+                if status(db,session,rid)['cancel_requested']:
+                    final_state='cancelled';state='skipped';detail='Отменено до записи файлов.'
+                else:
+                    project=builder.save(step,files,home)
+                    remember_project(db,session,project,home)
+                    paths=[str(project)]
+                    source='Готовый шаблон' if step['mode']=='tasks' else 'Код локальной модели'
+                    detail=source+' · '+str(project)+'\n'+' · '.join(files)+'\nКод не запускался.'
+            elif kind=='folder_open':
+                directory=base.root_for(step['area'],home)
+                base.open_mac([str(directory)])
+                detail='Finder получил запрос открыть '+directory.name+'.';state='sent'
+            elif kind=='mkdir':
                 p=base.root_for(step['area'],home)/base.safe_name(step['name']);p.mkdir(exist_ok=False)
                 if not p.is_dir() or p.is_symlink():raise ValueError('Не удалось подтвердить создание папки.')
                 detail='Папка создана: '+str(p)
@@ -548,7 +575,23 @@ BAD_EXTRA=re.compile(r'\b(?:удали|перемести|скопируй|от�
 # Normalization is used only for the action router; ordinary chat keeps the original text.
 def normalize_command(text):
     q=' '.join(text.split()).strip()
-    q=q.replace('“','«').replace('”','»').replace('„','«').replace('’',"'")
+    if re.match(r'^(?:jnrhjq|yfqlb|gjrf;b|cjplfq|pfgecnb)\s',q,re.I):
+        # Recover common Russian commands typed on an English keyboard.
+        keyboard=str.maketrans("qwertyuiop[]asdfghjkl;'zxcvbnm,.", "йцукенгшщзхъфывапролджэячсмитьбю")
+        words=q.split()
+        q=' '.join(w if w.lower() in {'github','youtube','python','vs','code','safari','vscode'} or '.' in w else w.lower().translate(keyboard) for w in words)
+    q=re.sub(r'^покажи(?: мне)? (?:какие|что за) (?:программы|приложения) (?:сейчас )?открыты[?.!]*$','покажи открытые приложения',q,flags=re.I)
+    q=re.sub(r'^что (?:у меня )?(?:сейчас )?(?:запущено|открыто)(?: на маке)?[?.!]*$','покажи запущенные приложения',q,flags=re.I)
+    q=re.sub(r'^сколько (?:места (?:у меня )?(?:осталось|свободно)|(?:у меня )?(?:осталось|свободно) места)(?: на (?:диске|маке))?[?.!]*$','покажи характеристики Mac',q,flags=re.I)
+    q=re.sub(r'^открой (?:папку )?(?:с )?загрузками[.!?]*$','открой загрузки',q,flags=re.I)
+    q=re.sub(r'^открой (?:папку )?(?:с )?документами[.!?]*$','открой документы',q,flags=re.I)
+    q=re.sub(r'^(?:будь добр|если не сложно|плиз|слушай|эй|можешь пожалуйста|давай ка)[, ]+', '',q,flags=re.I)
+    q=re.sub(r'\b(?:аткрой|открои|откроий|откой|откроешь|откройте|откроеш|откривай)\b','открой',q,flags=re.I)
+    q=re.sub(r'\b(?:запусти ка|запусти-ка|запусти пожалуйста|запустишь|запусти мне|запусти-ка мне|запустии)\b','запусти',q,flags=re.I)
+    q=re.sub(r'\b(?:создаи|создашь|создайте|саздай)\b','создай',q,flags=re.I)
+    q=re.sub(r'\b(?:визиуал|визуал|вижуал) студи[оа]? код(?:е)?\b','VS Code',q,flags=re.I)
+    q=re.sub(r'^(?:не мог бы ты|можешь ты|можешь ли ты|не могла бы ты)\s+(?:мне\s+)?','',q,flags=re.I)
+    q=q.replace('“' ,'«').replace('”','»').replace('„','«').replace('’',"'")
     if q.startswith('«') and re.search(r'»[.!?]*$',q):
         q=re.sub(r'»[.!?]*$','',q[1:]).strip()
     if q.startswith('"') and re.search(r'"[.!?]*$',q):
@@ -566,6 +609,7 @@ def normalize_command(text):
             q=re.sub(r'^'+past+r'\b',imperative,q,flags=re.I)
     for infinitive,imperative in [('создать','создай'),('открыть','открой'),('найти','найди'),('проверить','проверь'),('показать','покажи'),('поискать','поищи'),('отыскать','отыщи'),('запустить','запусти'),('посмотреть','посмотри')]:
         q=re.sub(r'^'+infinitive+r'\b',imperative,q,flags=re.I)
+    q=re.sub(r'^(открой|найди|создай|покажи|запусти)\s+(?:пожалуйста[, ]+|мне\s+)(?=\S)',r'\1 ',q,flags=re.I)
     return q.strip()
 
 PROJECT_SUFFIX_SPLIT=re.compile(r'(?:\s*[,;]\s*(?:(?:а\s+)?(?:затем|потом|после этого|теперь)\s+)?|\s+(?:и\s+(?:(?:затем|потом|сразу)\s+)?|затем\s+|потом\s+|после этого\s+))(?=(?:открой|открыть|покажи|показать|проверь|проверить|создай|создать|найди|найти|удали|удалить|запусти|запустить|отправь|отправить|установи|установить|перемести|переместить|скопируй|скопировать|измени|изменить|исправь|исправить|расскажи|рассказать|напиши|написать|выключи|выключить|включи|включить|переключись|переключиться|скачай|скачать)\b)',re.I)
@@ -685,6 +729,11 @@ def v17_plan(q):
 APP_ALIASES={'vs code':'Visual Studio Code','vscode':'Visual Studio Code','вс код':'Visual Studio Code','вскод':'Visual Studio Code','вижуал студио код':'Visual Studio Code','визуал студио код':'Visual Studio Code',
  'сафари':'Safari','сафара':'Safari','файндер':'Finder','калькулятор':'Calculator','заметки':'Notes','календарь':'Calendar',
  'телеграм':'Telegram','телега':'Telegram','дискорд':'Discord','хром':'Google Chrome','chrome':'Google Chrome',
+ 'код':'Visual Studio Code','вс коде':'Visual Studio Code','визуал студия код':'Visual Studio Code',
+ 'параметры':'System Settings','настройки':'System Settings','системные настройки':'System Settings',
+ 'напоминания':'Reminders','музыка':'Music','музыку':'Music','почту':'Mail','почта':'Mail',
+ 'фото':'Photos','диск утилита':'Disk Utility','мониторинг системы':'Activity Monitor',
+ 'спотифай':'Spotify','гугл хром':'Google Chrome','яндекс браузер':'Yandex','файрфокс':'Firefox',
  'капкат':'CapCut','кап кут':'CapCut','текстэдит':'TextEdit'}
 def normalize_app(name):
     name=name.strip()
@@ -743,15 +792,41 @@ def propose(db,session,rid,text,home=None):
     prefix=AGENT_PREFIX.fullmatch(text)
     q=normalize_command(prefix[1]) if prefix else text
     review=bool(re.match(r'^составь\s+план\s+и\s+выполни\s*[:—-]',text,re.I))
+    if not review:
+        build=builder.parse(q)
+        if build:
+            plan=[build,{'kind':'project_check'}]
+            if build['editor']:plan.append({'kind':'project_open'})
+            result=execute(db,session,rid,plan,home,allow_direct=True)
+            result['_agent_context']=True
+            return result
+        match=re.fullmatch(r'(?:открой|покажи|зайди в)\s+(?:папку\s+)?(загрузки|документы|рабочий стол|downloads|documents|desktop)(?: в (?:finder|файндере))?[.!?]*',q,re.I)
+        if match:
+            name=match[1].casefold()
+            area={'загрузки':'downloads','документы':'documents','рабочий стол':'desktop'}.get(name,name)
+            return execute(db,session,rid,[dict(kind='folder_open',area=area)],home,allow_direct=True)
+        if re.fullmatch(r'(?:покажи|открой) (?:его |эту папку |этот проект )?в (?:finder|файндере)[.!?]*',q,re.I) and current_project(db,session,home):
+            q='покажи его в Finder'
+        if re.fullmatch(r'открой (?:папку проекта|готовый проект|эту папку|все это|всё это) в '+EDITOR+r'[.!?]*',q,re.I):
+            q='открой его в VS Code'
     # An explicit web search for a project must not be interpreted as a local project search.
     if not prefix and core.search.search_plan(q,core.search.current(db,session)) is not None:
         return None
+    if re.fullmatch(r'(?:найди|открой) (?:мой )?последний (?:созданный )?проект(?: и открой его)? в '+EDITOR+r'[.!?]*',q,re.I):
+        q='найди последний проект и открой его в VS Code'
     raw=v17_plan(q)
     if raw is None:raw=project_plan(q)
-    # Strict browser routing is handled by v16_core, before any guess at app names.
+    # Strict browser routing is handled by router, before any guess at app names.
     if raw is None and re.match(r'^(?:открой|запусти)\b',q,re.I) and core.browser_request(q) is None:
         raw=explicit_app_plan(q)
     deterministic=raw is not None
+    # For paraphrased requests naming Mac tools, infer one bounded, reviewable plan.
+    # Do not plan questions, browser navigations, or any command with a negation.
+    if raw is None and not prefix and re.match(r'^(?:подними|зайди в|перейди (?:в|к)|включи|выведи на экран|отыщи|помоги открыть)\s',q,re.I):
+        if (re.search(r'\b(?:проект|приложение|папку|файл|сафари|файндер|finder|vscode|vs code|калькулятор|календарь|заметки)\b',q,re.I)
+                and not BAD_EXTRA.search(q) and not re.search(r'\b(?:не|никогда|кроме)\b',q,re.I)):
+            raw=model_steps(q)
+            review=True
     if raw is None and not prefix:
         if PROJECT_START.search(q) and BAD_EXTRA.search(q):
             return dict(session=session,answer='Эта составная задача включает неподдерживаемое действие. Ничего не выполнено.')

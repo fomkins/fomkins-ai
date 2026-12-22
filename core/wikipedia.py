@@ -14,7 +14,7 @@ from unittest.mock import patch
 from urllib.parse import urlencode
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
-import custom_v82 as v82
+import chat as v82
 
 HOSTS = {'ru': 'ru.wikipedia.org', 'en': 'en.wikipedia.org'}
 MAX_BYTES = 256 * 1024

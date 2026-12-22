@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from urllib.parse import urlsplit
 from unittest.mock import patch
-import custom_v102 as base
+import filesystem as base
 v82 = base.v82
 
 MAX_SCAN = 15000
@@ -68,6 +68,8 @@ def applications(home=None):
         if not root.is_dir(): continue
         for p in sorted(root.glob('*.app')):
             if p.is_dir() and not p.is_symlink(): out.setdefault(p.stem.casefold(),p)
+    finder=Path('/System/Library/CoreServices/Finder.app')
+    if finder.is_dir():out.setdefault('finder',finder)
     return out
 
 def app_path(name):
